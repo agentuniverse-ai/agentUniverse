@@ -1,0 +1,6 @@
+name: 'assetfeed_reranker'
+description: 'reranker use assetfeed api'
+metadata:
+  type: 'DOC_PROCESSOR'
+  module: 'agentuniverse.agent.action.knowledge.doc_processor.assetfeed_reranker'
+  class: 'AssetFeedReranker'
