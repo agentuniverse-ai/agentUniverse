@@ -47,7 +47,32 @@ metadata:
   class: 'MCPToolkit'
 ```
 
-- `Parameters: transport, url, command, args, env, and other parameters follow the official MCP specification definitions.
+4) Streamable HTTP with Request Headers (Hosted or Authenticated Server)
+A hosted MCP server is usually reached over HTTPS and requires an authentication header. `MCPToolkit` merges every key listed under `connection_kwargs` into the connection arguments, so `headers`, `timeout`, and `sse_read_timeout` can be set directly in the YAML:
+```yaml
+name: 'remote_search_toolkit'
+description: |
+  A remote MCP server that requires an API token.
+transport: 'streamable_http'
+url: 'https://example.com/mcp'
+connection_kwargs:
+  headers:
+    Authorization: 'Bearer <your-token>'
+  timeout: 30
+  sse_read_timeout: 300
+
+metadata:
+  type: 'TOOLKIT'
+  module: 'agentuniverse.agent.action.toolkit.mcp_toolkit'
+  class: 'MCPToolkit'
+```
+- `connection_kwargs` is merged into the connect arguments, so any option accepted by the Streamable HTTP client (`headers`, `timeout`, `sse_read_timeout`, `session_kwargs`) can be passed without modifying the toolkit class.
+- For this transport, `timeout` defaults to 30 seconds and `sse_read_timeout` to 300 seconds.
+- `MCPTool` accepts the same `connection_kwargs` field when a single tool is defined instead of a toolkit.
+
+- Parameters: transport, url, command, args, env, connection_kwargs, and other parameters follow the official MCP specification definitions.
+
+A hosted endpoint that follows this pattern is `https://qianyuan.ltd/mcp`: a free starter key covers 15 calls over 30 days, and the thin client used to reach it is open source under the MIT license at <https://github.com/alvinxiao2/qianyuan-guard>.
 
 ## step2. Configure MCPToolkit for the Agent to Use MCP Server
 After integrating the MCP service in Step 1, you can configure the agent to use the MCPToolkit by adding it to the agent's configuration file under the [`action` → `toolkit`] property.
