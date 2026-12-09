@@ -1,0 +1,15 @@
+name: 'floo_toolkit'
+description: |
+  Floo MCP toolkit: build and run production web apps with your agent.
+  Floo provides hosting, Postgres, auth, scheduled jobs and storage,
+  managed through its remote MCP server (40 tools).
+transport: 'streamable_http'
+url: 'https://api.getfloo.com/mcp'
+connection_kwargs:
+  headers:
+    Authorization: 'Bearer ${FLOO_KEY}'
+
+metadata:
+  type: 'TOOLKIT'
+  module: 'agentuniverse.agent.action.toolkit.mcp_toolkit'
+  class: 'MCPToolkit'
