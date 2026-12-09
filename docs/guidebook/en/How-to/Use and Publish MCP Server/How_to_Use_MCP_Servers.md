@@ -49,6 +49,36 @@ metadata:
 
 - `Parameters: transport, url, command, args, env, and other parameters follow the official MCP specification definitions.
 
+### Worked Example: Floo (Remote Streamable HTTP with Bearer Auth)
+
+[Floo](https://getfloo.com/docs/guides/mcp) is a remote MCP server that lets agents build and run production web apps: hosting, Postgres, auth, scheduled jobs and storage, managed through MCP (40 tools). It uses the Streamable HTTP transport and authenticates with a Floo API key sent as a Bearer token. Pass the token through `connection_kwargs.headers`; the `${FLOO_KEY}` placeholder is resolved from the environment when agentUniverse starts, the same way LLM `api_key` values are configured, so no key is stored in the YAML file.
+
+Set your Floo API key first:
+
+```bash
+export FLOO_KEY="your Floo API key"
+```
+
+```yaml
+name: 'floo_toolkit'
+description: |
+  Floo MCP toolkit: build and run production web apps with your agent.
+  Floo provides hosting, Postgres, auth, scheduled jobs and storage,
+  managed through its remote MCP server (40 tools).
+transport: 'streamable_http'
+url: 'https://api.getfloo.com/mcp'
+connection_kwargs:
+  headers:
+    Authorization: 'Bearer ${FLOO_KEY}'
+
+metadata:
+  type: 'TOOLKIT'
+  module: 'agentuniverse.agent.action.toolkit.mcp_toolkit'
+  class: 'MCPToolkit'
+```
+
+This configuration ships with the toolkit demo app as [`floo_toolkit.yaml`](../../../../../examples/sample_apps/toolkit_demo_app/intelligence/agentic/toolkit/floo_toolkit.yaml), wired into the [`demo_agent_with_floo_toolkit`](../../../../../examples/sample_apps/toolkit_demo_app/intelligence/agentic/agent/agent_instance/demo_agent_with_floo_toolkit.yaml) agent. In Step 2 below, add `'floo_toolkit'` under `action` → `toolkit` in any agent configuration to give that agent the Floo tools.
+
 ## step2. Configure MCPToolkit for the Agent to Use MCP Server
 After integrating the MCP service in Step 1, you can configure the agent to use the MCPToolkit by adding it to the agent's configuration file under the [`action` → `toolkit`] property.
 
