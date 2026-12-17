@@ -98,6 +98,19 @@ memory_name = 'xxx'
 memory = MemoryManager().get_instance_obj(component_instance_name=memory_name)
 ```
 
+## Troubleshooting memory summaries
+
+`memory_summarize_agent` in the memory YAML configuration must name a registered
+`AGENT` component. It defaults to `memory_summarize_agent`; in Python the field is
+called `summarize_agent_id`. Load that agent's configuration before calling
+`summarize_memory()`.
+
+If the configured agent is not registered, `summarize_memory()` raises `ValueError`
+identifying the memory instance, the `memory_summarize_agent` setting and its value.
+An empty or unset value is shown as `<unset>`. Check the spelling and ensure the
+agent configuration is included in the application's component scan paths.
+Exceptions raised while running a registered summary agent are propagated unchanged.
+
 # Summary
 
 By now, you have mastered the basic usage of Memory. For specific details on the `memory_compressor` and `memory_storage` domain components, you can refer to the [MemoryCompressor Documentation](MemoryCompressor.md) and [MemoryStorage Documentation](MemoryStorage.md).

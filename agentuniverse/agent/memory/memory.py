@@ -227,6 +227,12 @@ class Memory(ComponentBase):
         return copied_obj
 
     def summarize_memory(self, **kwargs) -> str:
+        """Summarize history using the configured memory summary agent.
+
+        Raises:
+            ValueError: If memory_summarize_agent does not resolve to a
+                registered agent.
+        """
         kwargs['prune'] = False
         messages = self.get(**kwargs)
         summarize_messages = self.get(session_id=kwargs.get('session_id'), agent_id=kwargs.get('agent_id'),
@@ -234,6 +240,13 @@ class Memory(ComponentBase):
         summarize_content = summarize_messages[-1].content if summarize_messages and len(summarize_messages) > 0 else ''
         messages_str = get_memory_string(messages)
         agent: 'Agent' = AgentManager().get_instance_obj(self.summarize_agent_id)
+        if agent is None:
+            raise ValueError(
+                f"Memory '{self.name or '<unnamed>'}' memory_summarize_agent "
+                f"'{self.summarize_agent_id or '<unset>'}' is not registered. "
+                "Set memory_summarize_agent to a registered AGENT name and load "
+                "its configuration before summarizing memory."
+            )
         output_object: OutputObject = agent.run(input=messages_str, summarize_content=summarize_content)
         return output_object.get_data('output')
 
