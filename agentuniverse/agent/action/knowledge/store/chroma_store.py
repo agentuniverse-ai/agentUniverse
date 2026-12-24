@@ -38,6 +38,13 @@ class ChromaStore(Store):
     persist_path: Optional[str] = None
     embedding_model: Optional[str] = None
     similarity_top_k: Optional[int] = 10
+    # Remote Chroma servers are untrusted-network boundaries: require an auth
+    # token by default (fail closed) unless the operator explicitly opts out.
+    auth_token: Optional[str] = None
+    auth_header: Optional[str] = None
+    ssl_enabled: bool = False
+    ssl_verify: bool = True
+    allow_unauthenticated_remote: bool = False
 
     def _new_client(self) -> Any:
         """Initialize the chroma client."""
@@ -47,11 +54,41 @@ class ChromaStore(Store):
         ):
             # Remote database URL
             parsed_url = urlparse(self.persist_path)
-            settings = Settings(
+            if not self.auth_token and not self.allow_unauthenticated_remote:
+                raise ValueError(
+                    "ChromaStore remote endpoint requires authentication. Set "
+                    "auth_token (and optionally auth_header) to the token expected "
+                    "by the Chroma server, or explicitly set "
+                    "allow_unauthenticated_remote: true only for a trusted, "
+                    "isolated network."
+                )
+            settings_kwargs = dict(
                 chroma_api_impl="chromadb.api.fastapi.FastAPI",
                 chroma_server_host=parsed_url.hostname,
                 chroma_server_http_port=str(parsed_url.port)
             )
+            if self.auth_token:
+                settings_kwargs.update(
+                    chroma_client_auth_provider="chromadb.auth.token.TokenAuthClientProvider",
+                    chroma_client_auth_credentials=self.auth_token,
+                )
+                if self.auth_header:
+                    header_map = {
+                        "authorization": "AUTHORIZATION",
+                        "x-chroma-token": "X_CHROMA_TOKEN",
+                    }
+                    transport_header = header_map.get(self.auth_header.strip().lower())
+                    if transport_header is None:
+                        raise ValueError(
+                            "ChromaStore auth_header must be 'Authorization' or 'X-Chroma-Token'."
+                        )
+                    settings_kwargs["chroma_client_auth_token_transport_header"] = transport_header
+            if parsed_url.scheme == "https" or self.ssl_enabled:
+                settings_kwargs.update(
+                    chroma_server_ssl_enabled=True,
+                    chroma_server_ssl_verify=bool(self.ssl_verify),
+                )
+            settings = Settings(**settings_kwargs)
         elif self.persist_path:
             # Local persistent database
             settings = Settings(
@@ -188,4 +225,14 @@ class ChromaStore(Store):
             self.embedding_model = chroma_store_configer.embedding_model
         if hasattr(chroma_store_configer, "similarity_top_k"):
             self.similarity_top_k = chroma_store_configer.similarity_top_k
+        if hasattr(chroma_store_configer, "auth_token"):
+            self.auth_token = chroma_store_configer.auth_token
+        if hasattr(chroma_store_configer, "auth_header"):
+            self.auth_header = chroma_store_configer.auth_header
+        if hasattr(chroma_store_configer, "ssl_enabled"):
+            self.ssl_enabled = chroma_store_configer.ssl_enabled
+        if hasattr(chroma_store_configer, "ssl_verify"):
+            self.ssl_verify = chroma_store_configer.ssl_verify
+        if hasattr(chroma_store_configer, "allow_unauthenticated_remote"):
+            self.allow_unauthenticated_remote = chroma_store_configer.allow_unauthenticated_remote
         return self
