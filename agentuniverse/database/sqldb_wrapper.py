@@ -18,6 +18,7 @@ from ..base.config.application_configer.application_config_manager import (
 from ..base.config.component_configer.configers.sqldb_wrapper_config import SQLDBWrapperConfiger
 from ..base.component.component_base import ComponentBase
 from ..base.component.component_enum import ComponentEnum
+from .mysql_privilege_guard import enforce_mysql_least_privilege
 
 
 class SQLDBWrapper(ComponentBase):
@@ -96,7 +97,25 @@ class SQLDBWrapper(ComponentBase):
                 database_uri=self.db_wrapper_configer.db_uri,
                 **self.db_wrapper_configer.sql_database_args
             )
+            self.__enforce_mysql_least_privilege()
         return self.__sql_database
+
+    def __enforce_mysql_least_privilege(self):
+        """Refuse to use a DBA-equivalent MySQL account for app queries."""
+        if self.__sql_database is None or self.db_wrapper_configer is None:
+            return
+        dialect = getattr(self.__sql_database._engine.dialect, "name", "")
+        if dialect not in ("mysql", "mariadb"):
+            return
+        if bool(getattr(self.db_wrapper_configer, "allow_privileged_account", False)):
+            return
+        try:
+            with self.__sql_database._engine.connect() as connection:
+                enforce_mysql_least_privilege(connection)
+        except Exception:
+            # Do not keep a handle to an account that failed the privilege audit.
+            self.__sql_database = None
+            raise
 
 
     def get_session(self):

@@ -65,6 +65,12 @@ class Configer(object):
         """
         self.__path: str = path
         self.__value: dict = {}
+        self.__raw_value: dict = {}
+
+    @property
+    def raw_value(self):
+        """Return the configuration before ${...} placeholder resolution."""
+        return self.__raw_value
 
     @property
     def path(self):
@@ -110,9 +116,25 @@ class Configer(object):
 
         # Choose the load method according to the file format.
         load_method = self.__choice_load_method(path)
+        self.__raw_value = self.__load_raw_config(path)
         config_data = load_method(path)
         self.__value = config_data
         return self
+
+    @staticmethod
+    def __load_raw_config(path: str) -> dict:
+        """Load config bytes without resolving placeholders (for secret checks)."""
+        file_format = path.rsplit('.', 1)[-1].lower()
+        try:
+            if file_format == ConfigTypeEnum.TOML.value:
+                with open(path, 'rb') as f:
+                    return tomli.load(f)
+            if file_format == ConfigTypeEnum.YAML.value:
+                with open(path, 'r', encoding='utf-8') as stream:
+                    return yaml.safe_load(stream) or {}
+        except Exception:
+            return {}
+        return {}
 
     def load(self) -> 'Configer':
         """Load the configuration file
