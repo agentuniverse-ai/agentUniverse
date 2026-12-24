@@ -33,9 +33,9 @@ def _repo_root() -> str:
         current = parent
 
 
-# Built-in tool YAMLs that ship the common PythonREPLTool. These demo apps
-# exist to showcase code execution, so they are expected to opt in.
-_OPT_IN_BUILTIN_YAMLS = [
+# Built-in tool YAMLs that ship the common PythonREPLTool. They must stay
+# disabled by default; enabling code execution is an explicit operator opt-in.
+_DISABLED_BUILTIN_YAMLS = [
     os.path.join(
         _repo_root(), "examples/sample_standard_app/intelligence/agentic/tool/buildin/" "python_repl_tool.yaml"
     ),
@@ -140,23 +140,20 @@ class PythonREPLToolConfigTest(unittest.TestCase):
         self.assertNotIn("disabled", result.lower())
         self.assertIn("5", str(result))
 
-    def test_builtin_demo_yamls_opt_in(self):
-        # Regression guard: the shipped built-in python_runner yamls must keep
-        # the policy explicit by opting in, so the demos keep working instead of
-        # silently returning the disabled error.
-        """Test that builtin demo yamls opt in.
-        """
-        self.assertTrue(_OPT_IN_BUILTIN_YAMLS, "expected at least one built-in yaml to be checked")
-        for path in _OPT_IN_BUILTIN_YAMLS:
+    def test_builtin_demo_yamls_disabled(self):
+        # Regression guard: shipped demo yamls must not enable host code
+        # execution without an explicit operator opt-in.
+        """Test that builtin demo yamls stay disabled by default."""
+        self.assertTrue(_DISABLED_BUILTIN_YAMLS, "expected at least one built-in yaml to be checked")
+        for path in _DISABLED_BUILTIN_YAMLS:
             with self.subTest(yaml=path):
                 self.assertTrue(os.path.isfile(path), f"missing built-in yaml: {path}")
                 tool = _tool_from_yaml(path)
-                self.assertTrue(
-                    tool.allow_code_execution, f"{path} must set allow_code_execution: true to keep the " "demo working"
+                self.assertFalse(
+                    tool.allow_code_execution, f"{path} must keep allow_code_execution disabled"
                 )
                 result = tool.execute("print(7 * 6)")
-                self.assertNotIn("disabled", result.lower())
-                self.assertIn("42", str(result))
+                self.assertIn("disabled", result.lower())
 
 
 if __name__ == '__main__':

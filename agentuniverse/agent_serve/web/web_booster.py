@@ -45,7 +45,9 @@ def start_web_server(**kwargs):
             port = int(port)
         else:
             port = 8888
-            host = '0.0.0.0'
+            # Bind loopback by default; use an explicit bind such as
+            # '0.0.0.0:8888' only together with service API keys.
+            host = '127.0.0.1'
         for _func, args, kwargs in POST_FORK_QUEUE:
             _func(*args, **kwargs)
         app.run(port=port, host=host, debug=False)

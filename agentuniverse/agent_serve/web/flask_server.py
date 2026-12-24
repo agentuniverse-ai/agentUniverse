@@ -14,6 +14,7 @@ from .request_task import RequestTask
 from .thread_with_result import ThreadPoolExecutorWithReturnValue
 from .web_util import request_param, service_run_queue, make_standard_response, \
     FlaskServerManager
+from .service_auth import require_service_auth
 from ..service_instance import ServiceInstance, ServiceNotFoundError
 from ...base.context.context_coordinator import ContextCoordinator
 from ...base.util.logging.logging_util import LOGGER
@@ -104,6 +105,7 @@ def liveness():
 
 
 @app.route("/service_run", methods=['POST'])
+@require_service_auth
 @request_param
 def service_run(service_id: str, params: dict, saved: bool = False):
     """Synchronous invocation of an agent service.
@@ -142,6 +144,7 @@ def service_run(service_id: str, params: dict, saved: bool = False):
 
 
 @app.route("/service_run_stream", methods=['POST'])
+@require_service_auth
 @request_param
 def service_run_stream(service_id: str, params: dict, saved: bool = False):
     """Synchronous invocation of an agent service, return in stream form.
@@ -165,6 +168,7 @@ def service_run_stream(service_id: str, params: dict, saved: bool = False):
 
 
 @app.route("/service_run_async", methods=['POST'])
+@require_service_auth
 @request_param
 def service_run_async(service_id: str, params: dict, saved: bool = True):
     """Async invocation of an agent service, return the request id used to
@@ -191,6 +195,7 @@ def service_run_async(service_id: str, params: dict, saved: bool = True):
 
 
 @app.route("/service_run_result", methods=['GET'])
+@require_service_auth
 @request_param
 def service_run_result(request_id: str):
     """Get the async service result.
@@ -237,6 +242,7 @@ def handle_exception(e):
 
 
 @app.route("/chat/completions", methods=['POST'])
+@require_service_auth
 @request_param
 def openai_protocol_chat(model: str, messages: list):
     """
