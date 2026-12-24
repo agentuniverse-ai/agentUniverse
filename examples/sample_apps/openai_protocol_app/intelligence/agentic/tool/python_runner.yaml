@@ -6,6 +6,8 @@ description: '使用该工具可以执行python代码，可以在pycharm中直�
   '
 tool_type: 'api'
 input_keys: ['input']
+# Disabled by default; opt in only for trusted, isolated environments.
+allow_code_execution: false
 metadata:
   type: 'TOOL'
   module: 'openai_protocol_app.intelligence.agentic.tool.python_runner'

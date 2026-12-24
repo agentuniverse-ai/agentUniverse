@@ -24,8 +24,15 @@ class PythonRunner(Tool):
     """
     client: PythonREPL = Field(default_factory=lambda: PythonREPL())
 
+    allow_code_execution: bool = False
+
     def execute(self, input: str):
         """Demonstrates the execute method of the Tool class."""
+        if not self.allow_code_execution:
+            return ("ERROR: PythonRunner is disabled by default because it executes "
+                    "arbitrary code on the host without sandboxing. Set "
+                    "`allow_code_execution: True` to opt in, and only do so in a "
+                    "trusted, isolated environment.")
         pattern = re.compile(r"```python(.*?)``", re.DOTALL)
         matches = pattern.findall(input)
         if len(matches) == 0:
