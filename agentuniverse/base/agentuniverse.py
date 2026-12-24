@@ -34,6 +34,7 @@ from agentuniverse.agent_serve.web.rpc.grpc.grpc_server_booster import set_grpc_
 from agentuniverse.agent_serve.web.web_booster import ACTIVATE_OPTIONS
 from agentuniverse.agent_serve.web.post_fork_queue import POST_FORK_QUEUE
 from agentuniverse.agent_serve.web.web_util import FlaskServerManager
+from agentuniverse.agent_serve.web.service_auth import configure_service_auth
 from agentuniverse.base.tracing.otel.telemetry_manager import TelemetryManager
 
 @singleton
@@ -106,6 +107,9 @@ class AgentUniverse(object):
         if grpc_activate and grpc_activate.lower() == 'true':
             ACTIVATE_OPTIONS["grpc"] = True
             set_grpc_config(configer)
+
+        # Init service endpoint authentication (secure by default).
+        configure_service_auth(configer.value.get('HTTP_SERVER', {}))
 
         # Init gunicorn web server with config file.
         sync_service_timeout = configer.value.get('HTTP_SERVER', {}).get('sync_service_timeout')

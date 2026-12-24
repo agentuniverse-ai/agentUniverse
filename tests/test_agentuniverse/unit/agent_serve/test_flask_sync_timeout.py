@@ -10,6 +10,7 @@ import pytest
 
 from agentuniverse.agent_serve.web.flask_server import app
 from agentuniverse.agent_serve.web.web_util import FlaskServerManager
+from agentuniverse.agent_serve.web.service_auth import configure_service_auth, reset_service_auth
 
 
 class _FakeServiceInstance:
@@ -27,9 +28,12 @@ class _FakeServiceInstance:
 
 @pytest.fixture
 def client():
+    # Existing behaviour tests exercise the endpoint explicitly opted out of auth.
+    configure_service_auth({"allow_unauthenticated_service_run": True})
     app.config['TESTING'] = True
     with app.test_client() as test_client:
         yield test_client
+    reset_service_auth()
 
 
 @pytest.fixture
