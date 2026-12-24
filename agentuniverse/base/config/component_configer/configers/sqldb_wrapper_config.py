@@ -11,6 +11,9 @@ from typing import Optional
 from agentuniverse.base.config.component_configer.component_configer import ComponentConfiger
 from agentuniverse.base.config.configer import Configer
 from agentuniverse.base.util.system_util import parse_dynamic_str
+from agentuniverse.database.postgres_privilege_guard import (
+    resolve_db_uri_env, validate_db_uri_secret,
+)
 
 
 class SQLDBWrapperConfiger(ComponentConfiger):
@@ -28,6 +31,9 @@ class SQLDBWrapperConfiger(ComponentConfiger):
 
         self.sql_database_args: dict = {}
         self.db_uri: Optional[str] = None
+        self.db_uri_env: Optional[str] = None
+        self.allow_privileged_account: bool = False
+        self.allow_plaintext_credentials: bool = False
         self.engine_args: dict = {}
 
         self.__set_default_meta_info()
@@ -74,7 +80,19 @@ class SQLDBWrapperConfiger(ComponentConfiger):
         try:
             self.__name = configer.value.get('name')
             self.__description = configer.value.get('description')
-            self.db_uri = parse_dynamic_str(configer.value.get('db_uri'))
+            self.db_uri_env = configer.value.get('db_uri_env')
+            self.allow_privileged_account = bool(configer.value.get('allow_privileged_account', False))
+            self.allow_plaintext_credentials = bool(configer.value.get('allow_plaintext_credentials', False))
+            raw_db_uri = getattr(configer, 'raw_value', {}).get('db_uri') if hasattr(configer, 'raw_value') else None
+            if self.db_uri_env:
+                self.db_uri = resolve_db_uri_env(self.db_uri_env)
+            else:
+                self.db_uri = parse_dynamic_str(configer.value.get('db_uri'))
+            validate_db_uri_secret(
+                self.db_uri, raw_uri=raw_db_uri,
+                allow_plaintext=self.allow_plaintext_credentials,
+                label="SQLDBWrapper",
+            )
             self.engine_args = dict(configer.value.get('engine_args', {}))
             self.sql_database_args = dict(configer.value.get('sql_database_args', {}))
 

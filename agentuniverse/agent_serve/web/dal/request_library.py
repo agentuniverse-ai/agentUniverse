@@ -6,6 +6,7 @@
 # @Email   : fanen.lhy@antgroup.com
 # @FileName: request_library.py
 import datetime
+import os
 
 from sqlalchemy import JSON, Integer, String, DateTime, Text, Column
 from sqlalchemy import select
@@ -19,6 +20,7 @@ from agentuniverse.base.config.component_configer.configers.sqldb_wrapper_config
 from agentuniverse.base.annotation.singleton import singleton
 from agentuniverse.database.sqldb_wrapper import SQLDBWrapper
 from agentuniverse.database.sqldb_wrapper_manager import SQLDBWrapperManager
+from agentuniverse.database.postgres_privilege_guard import validate_db_uri_secret
 
 REQUEST_TABLE_NAME = 'request_task'
 Base = declarative_base()
@@ -30,10 +32,27 @@ class RequestLibrary:
         """Init the database connection. Use uri in config file or use sqlite
         as default database."""
         system_db_uri = None
-        if Configer:
-            system_db_uri = configer.get('DB', {}).get('system_db_uri')
+        db_config = configer.get('DB', {}) if configer else {}
+        uri_env_name = (db_config.get('system_db_uri_env')
+                        or db_config.get('postgres_uri_env')
+                        or db_config.get('pg_uri_env'))
+        if uri_env_name:
+            system_db_uri = os.environ.get(uri_env_name)
             if not system_db_uri:
-                system_db_uri = configer.get('DB', {}).get('mysql_uri')
+                raise ValueError(f"Environment variable {uri_env_name!r} referenced by [DB] is not set.")
+        else:
+            if Configer:
+                system_db_uri = db_config.get('system_db_uri')
+                if not system_db_uri:
+                    system_db_uri = db_config.get('mysql_uri')
+            if system_db_uri and system_db_uri.strip():
+                raw_db = getattr(configer, 'raw_value', {}).get('DB', {}) if configer else {}
+                raw_uri = raw_db.get('system_db_uri') or raw_db.get('mysql_uri')
+                validate_db_uri_secret(
+                    system_db_uri, raw_uri=raw_uri,
+                    allow_plaintext=bool(db_config.get('allow_plaintext_credentials', False)),
+                    label="DB system_db_uri",
+                )
         if system_db_uri and system_db_uri.strip():
             pass
         else:
