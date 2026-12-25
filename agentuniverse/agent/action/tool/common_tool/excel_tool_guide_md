@@ -100,7 +100,7 @@ print(result)
 **参数**:
 - `file_path` (必需): Excel 文件路径
 - `mode`: "read"
-- `sheet_name` (可选): Sheet 名称，默认为第一个 sheet
+- `sheet_name` (可选): 按名称指定工作表。省略时按文件中的顺序读取第一张工作表，跳过图表页。切换 Excel 中的活动标签页不会改变默认读取结果。
 - `max_rows` (可选): 最大读取行数
 
 **示例 1: 读取整个文件**

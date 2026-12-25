@@ -143,7 +143,7 @@ class ExcelTool(Tool):
 
         Args:
             file_path: Path to Excel file
-            sheet_name: Sheet name to read (default: first sheet)
+            sheet_name: Sheet name to read (default: first worksheet in workbook order)
             max_rows: Maximum rows to read (default: all)
 
         Returns:
@@ -166,7 +166,7 @@ class ExcelTool(Tool):
                     }
                 sheet = workbook[sheet_name]
             else:
-                sheet = workbook.active
+                sheet = workbook.worksheets[0]
 
             # Read data
             data = []
