@@ -70,10 +70,13 @@ class AuConversationSummaryBufferMemory(ConversationSummaryBufferMemory):
         if self.messages is None:
             return
         # save system messages
+        non_system_messages = []
         for message in self.messages:
             if message.type.lower() == ChatMessageEnum.SYSTEM.value:
                 self.moving_summary_buffer += message.content
-                self.messages.remove(message)
+            else:
+                non_system_messages.append(message)
+        self.messages = non_system_messages
         # generate pairs of Human and AI conversation messages and save to the memory buffer
         for i in range(0, len(self.messages), 2):
             inputs, outputs = self.generate_chat_messages(self.messages[i], self.messages[i + 1])
@@ -161,9 +164,10 @@ class AuConversationTokenBufferMemory(ConversationTokenBufferMemory):
         if self.messages is None:
             return
         # discard system messages
-        for message in self.messages:
-            if message.type.lower() == ChatMessageEnum.SYSTEM.value:
-                self.messages.remove(message)
+        self.messages = [
+            message for message in self.messages
+            if message.type.lower() != ChatMessageEnum.SYSTEM.value
+        ]
         # generate pairs of Human and AI conversation messages and save to the memory buffer
         for i in range(0, len(self.messages), 2):
             inputs, outputs = self.generate_chat_messages(self.messages[i], self.messages[i + 1])
