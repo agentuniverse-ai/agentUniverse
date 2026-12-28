@@ -37,7 +37,11 @@ class Graph(nx.DiGraph):
         if self.in_degree(start_id):
             raise ValueError('The start node must not have incoming edges')
         if not nx.is_directed_acyclic_graph(self):
-            raise ValueError("The provided configuration does not form a DAG.")
+            cycle = nx.find_cycle(self)
+            path = [cycle[0][0]] + [target for _, target in cycle]
+            raise ValueError(
+                f"The provided configuration does not form a DAG. Cycle: {' -> '.join(map(str, path))}"
+            )
         return self
 
     def _add_graph_node(self, workflow_id: str, node_config: dict) -> None:

@@ -49,3 +49,24 @@ def test_graph_rejects_incoming_edge_to_start_node():
 
     with pytest.raises(ValueError, match="start node.*incoming"):
         graph.build("workflow", config)
+
+
+@pytest.mark.parametrize("target, expected", [
+    ("review", "review -> review"),
+    ("draft", "draft -> review -> draft"),
+])
+def test_graph_reports_cycle_without_acyclic_prefix(target, expected):
+    graph = load_graph()()
+    config = {
+        "nodes": [{"id": "start", "type": "start"},
+                  {"id": "draft", "type": "end"},
+                  {"id": "review", "type": "end"}],
+        "edges": [{"source_node_id": "start", "target_node_id": "draft"},
+                  {"source_node_id": "draft", "target_node_id": "review"},
+                  {"source_node_id": "review", "target_node_id": target}],
+    }
+
+    with pytest.raises(ValueError, match="does not form a DAG") as exc:
+        graph.build("workflow", config)
+
+    assert str(exc.value).endswith(f"Cycle: {expected}")
